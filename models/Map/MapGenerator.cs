@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LiesAtWar.Models.Map.Biomes;
+using LiesAtWar.Models.Map.BiomeAreas;
 using LiesAtWar.Models.Map.WorldMaps;
 
 namespace LiesAtWar.Models.Map.MapGenerators;
@@ -10,38 +11,88 @@ public static class MapGenerator
     private const double EarthRadiusKm = 6371.0;
     private const double CenterLat = 52.0, CenterLon = 10.0; // centro do EPSG:3035
 
-    // Cordilheiras aproximadas, desenhadas à mão: raio em km e pontos (lon, lat).
-    private static readonly (double RadiusKm, (double Lon, double Lat)[] Points)[] Mountains =
-    {
-        (70, new[] { (6.5, 44.5), (7.5, 46.0), (10.5, 46.6), (14.5, 47.2) }),                // Alpes
-        (35, new[] { (-1.5, 43.0), (2.5, 42.5) }),                                           // Pirineus
-        (50, new[] { (18.5, 49.3), (24.0, 48.5), (26.5, 46.0), (22.5, 45.3) }),              // Cárpatos
-        (60, new[] { (38.0, 44.3), (43.0, 43.0), (48.5, 41.0) }),                            // Cáucaso
-        (80, new[] { (7.0, 60.5), (13.0, 63.0), (18.0, 68.0) }),                             // Escandinávia
-        (35, new[] { (9.0, 44.5), (13.5, 42.3), (16.0, 39.5) }),                             // Apeninos
-        (60, new[] { (16.0, 44.5), (20.0, 42.5), (21.5, 39.5) })                             // Bálcãs
-    };
-
     public static WorldMap Generate(string geoJsonPath)
     {
         bool[,] land = Rasterize(ReadRings(geoJsonPath));
 
-        var ranges = Mountains
-            .Select(m => (Radius: m.RadiusKm / WorldMap.CellSizeKm,
-                          Points: m.Points.Select(p => Project(p.Lon, p.Lat)).ToArray()))
-            .ToArray();
+        Biome[,] biomes = Paint(land);
 
-        return new WorldMap(Width, Height, (x, y) =>
+        return new WorldMap(Width, Height, (x, y) => biomes[x, y]);
+    }
+
+    // A ordem importa: cada camada pinta por cima das anteriores.
+    private static Biome[,] Paint(bool[,] land)
+    {
+        var biomes = new Biome[Width, Height];
+
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                biomes[x, y] = land[x, y] ? Biome.Flat : Biome.Sea;
+
+        PaintLayer(biomes, Biome.Forest, BiomeArea.Forests);
+        PaintLayer(biomes, Biome.Hill, BiomeArea.Hills);
+        PaintLayer(biomes, Biome.Desert, BiomeArea.Deserts);
+        PaintLayer(biomes, Biome.Hill, BiomeArea.Mountains, radiusFactor: 1.9); // contrafortes
+        PaintLayer(biomes, Biome.Swamp, BiomeArea.Swamps);
+        PaintLayer(biomes, Biome.Mountain, BiomeArea.Mountains);
+        PaintLayer(biomes, Biome.Urban, BiomeArea.Cities, distortion: 0);
+
+        return biomes;
+    }
+
+    private static void PaintLayer(
+        Biome[,] biomes,
+        Biome biome,
+        (double RadiusKm, (double Lon, double Lat)[] Points)[] areas,
+        double radiusFactor = 1,
+        double distortion = 8) // deslocamento da borda, em províncias
+    {
+        foreach (var area in areas)
         {
-            if (!land[x, y]) return Biome.Sea;
+            double radius = area.RadiusKm * radiusFactor / WorldMap.CellSizeKm;
+            var points = area.Points.Select(p => Project(p.Lon, p.Lat)).ToArray();
+            double margin = radius + distortion;
 
-            foreach (var range in ranges)
-                for (int i = 0; i + 1 < range.Points.Length; i++)
-                    if (Distance((x + 0.5, y + 0.5), range.Points[i], range.Points[i + 1]) <= range.Radius)
-                        return Biome.Mountain;
+            // Só percorre o retângulo que envolve a área.
+            int minX = Math.Max(0, (int)(points.Min(p => p.X) - margin));
+            int maxX = Math.Min(Width - 1, (int)(points.Max(p => p.X) + margin) + 1);
+            int minY = Math.Max(0, (int)(points.Min(p => p.Y) - margin));
+            int maxY = Math.Min(Height - 1, (int)(points.Max(p => p.Y) + margin) + 1);
 
-            return Biome.Flat;
-        });
+            for (int x = minX; x <= maxX; x++)
+                for (int y = minY; y <= maxY; y++)
+                {
+                    if (biomes[x, y] == Biome.Sea) continue;
+
+                    var position = (x + 0.5 + Noise(x, y, 1) * distortion,
+                                    y + 0.5 + Noise(x, y, 2) * distortion);
+
+                    for (int i = 0; i < Math.Max(1, points.Length - 1); i++)
+                        if (Distance(position, points[i], points[Math.Min(i + 1, points.Length - 1)]) <= radius)
+                        {
+                            biomes[x, y] = biome;
+                            break;
+                        }
+                }
+        }
+    }
+
+    // Ruído suave e determinístico entre -1 e 1, para as bordas não ficarem retas.
+    private static double Noise(int x, int y, int seed, int size = 12)
+    {
+        int cx = x / size, cy = y / size;
+        double fx = (double)(x % size) / size, fy = (double)(y % size) / size;
+
+        double top = Hash(cx, cy, seed) * (1 - fx) + Hash(cx + 1, cy, seed) * fx;
+        double bottom = Hash(cx, cy + 1, seed) * (1 - fx) + Hash(cx + 1, cy + 1, seed) * fx;
+        return top * (1 - fy) + bottom * fy;
+    }
+
+    private static double Hash(int x, int y, int seed)
+    {
+        uint h = unchecked((uint)(x * 374761393 + y * 668265263 + seed * 1442695041));
+        h = unchecked((h ^ (h >> 13)) * 1274126177u);
+        return (h ^ (h >> 16)) / (double)uint.MaxValue * 2 - 1;
     }
 
     // Longitude/latitude -> coordenadas da grade (Lambert azimutal de área igual, esférica).
@@ -119,7 +170,8 @@ public static class MapGenerator
     private static double Distance((double X, double Y) p, (double X, double Y) a, (double X, double Y) b)
     {
         double dx = b.X - a.X, dy = b.Y - a.Y;
-        double t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (dx * dx + dy * dy), 0, 1);
+        double length = dx * dx + dy * dy;
+        double t = length == 0 ? 0 : Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / length, 0, 1);
         double ex = p.X - (a.X + t * dx), ey = p.Y - (a.Y + t * dy);
         return Math.Sqrt(ex * ex + ey * ey);
     }
