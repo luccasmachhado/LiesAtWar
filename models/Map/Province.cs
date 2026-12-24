@@ -1,21 +1,26 @@
-using Models.Map.Provinces.BiomeFrictions;
+using LiesAtWar.Models.Map.Biomes;
+using LiesAtWar.Models.Map.BiomeFrictions;
 
-namespace Models.Map.Provinces;
+namespace LiesAtWar.Models.Map.Provinces;
 
 public class Province
 {
-    public Guid Id {get;} = Guid.NewGuid();
-    public int X {get; set;}
-    public int Y {get; set;}
-    public int CombatRange {get; set;}
-    public string Biome {get; set;}
-    
-    public Province(int x, int y, int combatRange, string biome){
+    public Guid Id { get; } = Guid.NewGuid();
+    public int X { get; }
+    public int Y { get; }
+    public int RegionId { get; set; }
+    public int CombatRange { get; set; }
+    public Biome Biome { get; set; }
+
+    public Province(int x, int y, Biome biome, int combatRange = 1)
+    {
         X = x;
         Y = y;
-        CombatRange = combatRange;
         Biome = biome;
+        CombatRange = combatRange;
     }
+
+    public bool IsLand => Biome != Biome.Sea;
 
     public double Friction => BiomeFriction.GetFriction(Biome);
 }
