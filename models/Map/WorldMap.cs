@@ -6,7 +6,7 @@ namespace LiesAtWar.Models.Map.WorldMaps;
 
 public class WorldMap
 {
-    public const double CellSizeKm = 10;
+    public const double CellSizeKm = 5;
 
     private readonly Province[,] _grid;
     private readonly Dictionary<int, Region> _regions = new();

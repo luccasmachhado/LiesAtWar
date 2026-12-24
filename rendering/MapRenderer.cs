@@ -11,8 +11,8 @@ public static class MapRenderer
     public static void SavePng(
         WorldMap map,
         string path,
-        int targetWidth = 640,
-        int targetHeight = 360,
+        int targetWidth = 1920,
+        int targetHeight = 1080,
         bool showRegions = false,
         bool keepAspectRatio = true)
     {

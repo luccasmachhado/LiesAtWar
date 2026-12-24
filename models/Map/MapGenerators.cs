@@ -6,7 +6,7 @@ namespace LiesAtWar.Models.Map.MapGenerators;
 
 public static class MapGenerator
 {
-    private const int Width = 896, Height = 504;
+    private const int Width = 1920  , Height = 1080;
     private const double EarthRadiusKm = 6371.0;
     private const double CenterLat = 52.0, CenterLon = 10.0; // centro do EPSG:3035
 
