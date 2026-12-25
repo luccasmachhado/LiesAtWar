@@ -7,6 +7,10 @@ using LiesAtWar.Models.States.AdminStates;
 using LiesAtWar.Models.States;
 using LiesAtWar.Models.Industries;
 using LiesAtWar.Models.Industries.FactoryTypes;
+using LiesAtWar.Models.Policies.Parties;
+using LiesAtWar.Models.Policies.Factions;
+using LiesAtWar.Models.Policies.Leaders;
+
 
 namespace LiesAtWar;
 
@@ -47,10 +51,18 @@ class Program
         var estaleiros = new FactoryGroup("Estaleiros de Danzig");
         estaleiros.Attach(new Factory("Estaleiro 1", FactoryType.Dockyard));
         estaleiros.Attach(new Factory("Estaleiro 2", FactoryType.Dockyard));
-
         cidade.AddIndustry(estaleiros);
-        cidade.AddIndustry(new Factory("Fábrica civil", FactoryType.Civil));
+        var fabricascivis = new FactoryGroup("Fabricas Civis de Danzig");
+        fabricascivis.Attach(new Factory("Fábrica civil 1", FactoryType.Civil));
+        cidade.AddIndustry(fabricascivis);
+
+        var nazistas = new Faction("Ala de Hitler", new Leader("Adolf Hitler"), support: 50);
+        var socialistas = new Faction("Ala principal", new Leader("Arthur Brill"), support: 15);
+        estado.Politics.AddParty(new Party("NSDAP", "Partido Nazista", nazistas));
+        estado.Politics.AddParty(new Party("SPD", "Partido Social-Democrata", socialistas));
 
         Console.WriteLine(danzig);
+        Console.WriteLine($"{danzig.Politics.SupportOf("NSDAP"):P0}");
+        Console.WriteLine($"{danzig.Politics.SupportOf("SPD"):P0}");
     }
 }
