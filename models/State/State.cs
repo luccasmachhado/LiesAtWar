@@ -1,5 +1,7 @@
 using LiesAtWar.Models.States.HierarchyNodes;
 using LiesAtWar.Models.Map.Provinces;
+using LiesAtWar.Models.Industries;
+using LiesAtWar.Models.Industries.FactoryTypes;
 
 namespace LiesAtWar.Models.States;
 
@@ -123,6 +125,16 @@ public abstract class State : HierarchyNode<State>
             + Children.Sum(c => c.AverageInfrastructure * c.AllProvinces.Count()))
         / AllProvinces.Count();
 
+    // --- Indústria (só cidades têm fábricas; os demais níveis somam as dos filhos) ---
+
+    public virtual IEnumerable<Factory> AllFactories => Children.SelectMany(c => c.AllFactories);
+
+    public int CivilFactories => AllFactories.Count(f => f.Type == FactoryType.Civil);
+    public int MilitaryFactories => AllFactories.Count(f => f.Type == FactoryType.Military);
+    public int Dockyards => AllFactories.Count(f => f.Type == FactoryType.Dockyard);
+    public double IndustrialOutput => AllFactories.Sum(f => f.Output);
+    public double EnergyConsumption => AllFactories.Sum(f => f.EnergyConsumption);
+
     // --- Recrutamento ---
 
     private long LocalAvailable
@@ -167,5 +179,5 @@ public abstract class State : HierarchyNode<State>
     }
 
     public override string ToString() =>
-        $"{Name} [{OwnerTag}] | Pop: {TotalPopulation:N0} | MP: {AvailableManpower:N0}";
+        $"{Name} [{OwnerTag}] | Pop: {TotalPopulation:N0} | MP: {AvailableManpower:N0} | Ind: {CivilFactories}C/{MilitaryFactories}M/{Dockyards}D";
 }

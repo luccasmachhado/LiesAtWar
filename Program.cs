@@ -5,6 +5,8 @@ using LiesAtWar.Models.States.Cities;
 using LiesAtWar.Models.States.Contries;
 using LiesAtWar.Models.States.AdminStates;
 using LiesAtWar.Models.States;
+using LiesAtWar.Models.Industries;
+using LiesAtWar.Models.Industries.FactoryTypes;
 
 namespace LiesAtWar;
 
@@ -41,6 +43,13 @@ class Program
 
         var danzig = new Country("DAN", "Cidade Livre de Danzig", "DAN",
             subStates: new State[] { estado });
+
+        var estaleiros = new FactoryGroup("Estaleiros de Danzig");
+        estaleiros.Attach(new Factory("Estaleiro 1", FactoryType.Dockyard));
+        estaleiros.Attach(new Factory("Estaleiro 2", FactoryType.Dockyard));
+
+        cidade.AddIndustry(estaleiros);
+        cidade.AddIndustry(new Factory("Fábrica civil", FactoryType.Civil));
 
         Console.WriteLine(danzig);
     }
