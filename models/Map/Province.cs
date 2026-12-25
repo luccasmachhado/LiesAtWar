@@ -1,5 +1,9 @@
 using LiesAtWar.Models.Map.Biomes;
 using LiesAtWar.Models.Map.BiomeFrictions;
+using LiesAtWar.Models.States.Cities;
+using LiesAtWar.Models.States.Contries;
+using LiesAtWar.Models.States.AdminStates;
+using LiesAtWar.Models.States;
 
 namespace LiesAtWar.Models.Map.Provinces;
 
@@ -11,6 +15,7 @@ public class Province
     public int RegionId { get; set; }
     public int CombatRange { get; set; }
     public Biome Biome { get; set; }
+    public State? Owner { get; internal set; }
 
     public Province(int x, int y, Biome biome, int combatRange = 1)
     {

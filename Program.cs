@@ -1,6 +1,10 @@
 ﻿using LiesAtWar.Models.Map.WorldMaps;
 using LiesAtWar.Models.Map.MapGenerators;
 using LiesAtWar.Rendering.MapRenderers;
+using LiesAtWar.Models.States.Cities;
+using LiesAtWar.Models.States.Contries;
+using LiesAtWar.Models.States.AdminStates;
+using LiesAtWar.Models.States;
 
 namespace LiesAtWar;
 
@@ -28,5 +32,16 @@ class Program
         Console.WriteLine($"Províncias: {map.Width * map.Height} ({land} em terra)");
         Console.WriteLine($"Regiões: {map.Regions.Count}");
         Console.WriteLine($"Imagens em: {Path.GetFullPath("output")}");
+
+        var cidade = new City("DANC", "Danzig", "DAN",
+            new[] { map.Get(1071, 598)! }, basePopulation: 400_000);
+
+        var estado = new AdminState("DANS", "Danzig", "DAN",
+            cities: new[] { cidade });
+
+        var danzig = new Country("DAN", "Cidade Livre de Danzig", "DAN",
+            subStates: new State[] { estado });
+
+        Console.WriteLine(danzig);
     }
 }
