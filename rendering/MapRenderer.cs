@@ -2,6 +2,7 @@ using LiesAtWar.Models.Map.WorldMaps;
 using LiesAtWar.Models.Map.Provinces;
 using LiesAtWar.Models.Map.Biomes;
 using LiesAtWar.Models.States;
+using LiesAtWar.Models.States.AdminStates;
 using LiesAtWar.Rendering.PngWriters;
 
 namespace LiesAtWar.Rendering.MapRenderers;
@@ -15,10 +16,11 @@ public static class MapRenderer
     public static void SavePng(
         WorldMap map,
         string path,
-        int pixelsPerProvince = 8,
+        int pixelsPerProvince = 16,
         bool showRegions = false,
         (int X, int Y, int Width, int Height)? area = null,
-        bool showCountries = false)
+        bool showCountries = false,
+        bool showStates = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pixelsPerProvince);
 
@@ -30,6 +32,8 @@ public static class MapRenderer
         int height = checked(rows * pixelsPerProvince);
         var pixels = new byte[checked(width * height * 3)];
         int border = Math.Max(1, pixelsPerProvince / 16); // espessura da linha de região
+        int stateLine = Math.Max(1, pixelsPerProvince / 4);
+        int countryLine = Math.Max(1, pixelsPerProvince / 2);
 
         for (int row = 0; row < rows; row++)
         {
@@ -46,19 +50,24 @@ public static class MapRenderer
                 var west = map.Get(mapX - 1, mapY);
                 var north = map.Get(mapX, mapY + 1);
 
-                bool westBorder = province is not null
-                    && ((showRegions && IsBorder(province, west))
-                        || (showCountries && IsCountryBorder(province, west)));
-                bool northBorder = province is not null
-                    && ((showRegions && IsBorder(province, north))
-                        || (showCountries && IsCountryBorder(province, north)));
+                // Espessura da linha a oeste e ao norte; 0 quando não há fronteira.
+                int westLine = 0, northLine = 0;
+                var westColor = ((byte)40, (byte)40, (byte)40);
+                var northColor = westColor;
+
+                if (province is not null)
+                {
+                    (westLine, westColor) = LineFor(province, west);
+                    (northLine, northColor) = LineFor(province, north);
+                }
 
                 for (int dy = 0; dy < pixelsPerProvince; dy++)
                 {
                     for (int dx = 0; dx < pixelsPerProvince; dx++)
                     {
-                        bool line = (westBorder && dx < border) || (northBorder && dy < border);
-                        var (r, g, b) = line ? ((byte)40, (byte)40, (byte)40) : color;
+                        var (r, g, b) = dx < westLine ? westColor
+                            : dy < northLine ? northColor
+                            : color;
 
                         int idx = ((row * pixelsPerProvince + dy) * width
                                    + column * pixelsPerProvince + dx) * 3;
@@ -71,6 +80,18 @@ public static class MapRenderer
         }
 
         PngWriter.Save(path, width, height, pixels);
+
+        // País tem prioridade sobre estado, e estado sobre a grade de regiões.
+        (int, (byte, byte, byte)) LineFor(Province province, Province? other)
+        {
+            if (showCountries && IsCountryBorder(province, other))
+                return (countryLine, ((byte)20, (byte)20, (byte)20));
+            if (showStates && IsStateBorder(province, other))
+                return (stateLine, ((byte)235, (byte)235, (byte)225));
+            if (showRegions && IsBorder(province, other))
+                return (border, ((byte)40, (byte)40, (byte)40));
+            return (0, default);
+        }
     }
 
     private static bool IsBorder(Province province, Province? other) =>
@@ -87,6 +108,18 @@ public static class MapRenderer
     private static bool IsCountryBorder(Province province, Province? other) =>
         other is not null && province.IsLand && other.IsLand
         && CountryOf(province)?.OwnerTag != CountryOf(other)?.OwnerTag;
+
+    // O AdminState da província, direto ou passando pela cidade.
+    private static AdminState? AdminStateOf(Province province)
+    {
+        State? state = province.Owner;
+        while (state is not null and not AdminState) state = state.Parent;
+        return state as AdminState;
+    }
+
+    private static bool IsStateBorder(Province province, Province? other) =>
+        other is not null && province.IsLand && other.IsLand
+        && AdminStateOf(province) != AdminStateOf(other);
 
     private static (byte R, byte G, byte B) CountryColor(Province province)
     {

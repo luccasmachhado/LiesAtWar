@@ -152,13 +152,13 @@ class Program
         Directory.CreateDirectory("output");
         ThirdReichTerritory.Ocupar(map, reich);
         MapRenderer.SavePng(map, Path.Combine("output", "contries.png"),
-            pixelsPerProvince: 8, showCountries: true);
-        MapRenderer.SavePng(map, Path.Combine("output", "biomas.png"), pixelsPerProvince: 8);
+            pixelsPerProvince: 16, showCountries: true, showStates: true);
+        MapRenderer.SavePng(map, Path.Combine("output", "biomas.png"), pixelsPerProvince: 16);
         MapRenderer.SavePng(map, Path.Combine("output", "berlim.png"),
-            pixelsPerProvince: 8, showRegions: true, area: (906, 492, 200, 120));
+            pixelsPerProvince: 16, showRegions: true, area: (906, 492, 200, 120));
 
         MapRenderer.SavePng(map, Path.Combine("output", "antes.png"),
-            pixelsPerProvince: 8, showCountries: true);
+            pixelsPerProvince: 16, showCountries: true);
 
         var pomerania = reich.Children.OfType<AdminState>().Single(e => e.Code == "POM");
 
@@ -168,7 +168,7 @@ class Program
                     pomerania.TakeProvince(province);
 
         MapRenderer.SavePng(map, Path.Combine("output", "depois.png"),
-            pixelsPerProvince: 8, showCountries: true);    
+            pixelsPerProvince: 32, showCountries: true);    
     }
 
     static Country CriarReich(WorldMap map)
