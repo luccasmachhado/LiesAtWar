@@ -168,7 +168,7 @@ class Program
                     pomerania.TakeProvince(province);
 
         MapRenderer.SavePng(map, Path.Combine("output", "depois.png"),
-            pixelsPerProvince: 32, showCountries: true);    
+            pixelsPerProvince: 16, showCountries: true);    
     }
 
     static Country CriarReich(WorldMap map)
