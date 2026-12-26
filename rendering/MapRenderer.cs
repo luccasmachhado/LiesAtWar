@@ -8,90 +8,60 @@ namespace LiesAtWar.Rendering.MapRenderers;
 public static class MapRenderer
 {
 
+    // Cada província vira um bloco de pixelsPerProvince x pixelsPerProvince.
+    // A imagem cresce junto, então o enquadramento da Europa não muda.
+    // "area" (em províncias, origem no canto sudoeste) gera só um recorte.
     public static void SavePng(
         WorldMap map,
         string path,
-        int targetWidth = 1920,
-        int targetHeight = 1080,
+        int pixelsPerProvince = 8,
         bool showRegions = false,
-        bool keepAspectRatio = true)
+        (int X, int Y, int Width, int Height)? area = null)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(targetWidth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(targetHeight);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pixelsPerProvince);
 
-        var pixels = new byte[targetWidth * targetHeight * 3];
-        var seaColor = ColorOf(Biome.Sea);
+        var (x0, y0, columns, rows) = area ?? (0, 0, map.Width, map.Height);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
 
-        // Fundo padrão (mar)
-        for (int i = 0; i < pixels.Length; i += 3)
+        int width = checked(columns * pixelsPerProvince);
+        int height = checked(rows * pixelsPerProvince);
+        var pixels = new byte[checked(width * height * 3)];
+        int border = Math.Max(1, pixelsPerProvince / 16); // espessura da linha de região
+
+        for (int row = 0; row < rows; row++)
         {
-            pixels[i] = seaColor.R;
-            pixels[i + 1] = seaColor.G;
-            pixels[i + 2] = seaColor.B;
-        }
+            int mapY = y0 + rows - 1 - row; // o norte fica no topo da imagem
 
-        double scaleX = (double)targetWidth / map.Width;
-        double scaleY = (double)targetHeight / map.Height;
-        double drawWidth = targetWidth;
-        double drawHeight = targetHeight;
-        double offsetX = 0;
-        double offsetY = 0;
-
-        if (keepAspectRatio)
-        {
-            double scale = Math.Min(scaleX, scaleY);
-            drawWidth = map.Width * scale;
-            drawHeight = map.Height * scale;
-            offsetX = (targetWidth - drawWidth) / 2.0;
-            offsetY = (targetHeight - drawHeight) / 2.0;
-        }
-
-        for (int py = 0; py < targetHeight; py++)
-        {
-            if (py < offsetY || py >= offsetY + drawHeight) continue;
-
-            double ny = (py - offsetY) / drawHeight; // 0..1 (topo -> base)
-            int mapY = Math.Clamp((int)((1.0 - ny) * map.Height), 0, map.Height - 1);
-
-            for (int px = 0; px < targetWidth; px++)
+            for (int column = 0; column < columns; column++)
             {
-                if (px < offsetX || px >= offsetX + drawWidth) continue;
-
-                double nx = (px - offsetX) / drawWidth; // 0..1
-                int mapX = Math.Clamp((int)(nx * map.Width), 0, map.Width - 1);
-
+                int mapX = x0 + column;
                 var province = map.Get(mapX, mapY);
-                if (province is null) continue;
+                var color = ColorOf(province?.Biome ?? Biome.Sea);
 
-                var color = ColorOf(province.Biome);
+                bool westBorder = showRegions && province is not null
+                    && IsBorder(province, map.Get(mapX - 1, mapY));
+                bool northBorder = showRegions && province is not null
+                    && IsBorder(province, map.Get(mapX, mapY + 1));
 
-                if (showRegions && province.IsLand)
+                for (int dy = 0; dy < pixelsPerProvince; dy++)
                 {
-                    var west = map.Get(mapX - 1, mapY);
-                    var north = map.Get(mapX, mapY + 1);
+                    for (int dx = 0; dx < pixelsPerProvince; dx++)
+                    {
+                        bool line = (westBorder && dx < border) || (northBorder && dy < border);
+                        var (r, g, b) = line ? ((byte)40, (byte)40, (byte)40) : color;
 
-                    // Detecta borda na transição de pixel entre províncias vizinhas
-                    int prevMapX = (int)Math.Clamp(((px - 1 - offsetX) / drawWidth) * map.Width, 0, map.Width - 1);
-                    int prevMapY = (int)Math.Clamp((1.0 - ((py - 1 - offsetY) / drawHeight)) * map.Height, 0, map.Height - 1);
-
-                    var leftNeighbor = map.Get(prevMapX, mapY);
-                    var topNeighbor = map.Get(mapX, prevMapY);
-
-                    bool isBorder = (px > offsetX && IsBorder(province, leftNeighbor)) ||
-                                    (py > offsetY && IsBorder(province, topNeighbor));
-
-                    if (isBorder)
-                        color = (40, 40, 40);
+                        int idx = ((row * pixelsPerProvince + dy) * width
+                                   + column * pixelsPerProvince + dx) * 3;
+                        pixels[idx] = r;
+                        pixels[idx + 1] = g;
+                        pixels[idx + 2] = b;
+                    }
                 }
-
-                int idx = (py * targetWidth + px) * 3;
-                pixels[idx] = color.R;
-                pixels[idx + 1] = color.G;
-                pixels[idx + 2] = color.B;
             }
         }
 
-        PngWriter.Save(path, targetWidth, targetHeight, pixels);
+        PngWriter.Save(path, width, height, pixels);
     }
 
     private static bool IsBorder(Province province, Province? other) =>

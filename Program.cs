@@ -149,8 +149,9 @@ class Program
         Imprimir(reich);
 
         Directory.CreateDirectory("output");
-        MapRenderer.SavePng(map, Path.Combine("output", "biomas.png"));
-        MapRenderer.SavePng(map, Path.Combine("output", "regioes.png"), showRegions: true);
+        MapRenderer.SavePng(map, Path.Combine("output", "biomas.png"), pixelsPerProvince: 4);
+        MapRenderer.SavePng(map, Path.Combine("output", "berlim.png"),
+            pixelsPerProvince: 32, showRegions: true, area: (906, 492, 200, 120));
     }
 
     static Country CriarReich(WorldMap map)
