@@ -1,4 +1,4 @@
-using LiesAtWar.Models.Map.WorldMaps;
+﻿using LiesAtWar.Models.Map.WorldMaps;
 using LiesAtWar.Models.Map.Provinces;
 using LiesAtWar.Models.Map.Biomes;
 using LiesAtWar.Models.States;
@@ -129,7 +129,33 @@ public static class MapRenderer
         var color = country.OwnerTag switch
         {
             "GER" => ((byte)90, (byte)100, (byte)105),
-            "DAN" => ((byte)170, (byte)60, (byte)60),
+            "LUX" => ((byte)120, (byte)190, (byte)210),
+            "BEL" => ((byte)210, (byte)170, (byte)40),
+            "NLD" => ((byte)230, (byte)130, (byte)40),
+            "CHE" => ((byte)200, (byte)60, (byte)60),
+            "DNK" => ((byte)190, (byte)80, (byte)110),
+            "SVK" => ((byte)150, (byte)120, (byte)200),
+            "EST" => ((byte)80, (byte)150, (byte)220),
+            "LVA" => ((byte)140, (byte)50, (byte)70),
+            "LTU" => ((byte)120, (byte)140, (byte)50),
+            "IRL" => ((byte)50, (byte)160, (byte)90),
+            "PRT" => ((byte)40, (byte)120, (byte)60),
+            "BGR" => ((byte)90, (byte)110, (byte)60),
+            "HUN" => ((byte)70, (byte)150, (byte)110),
+            "GRC" => ((byte)60, (byte)130, (byte)230),
+            "FIN" => ((byte)220, (byte)220, (byte)240),
+            "SWE" => ((byte)40, (byte)90, (byte)170),
+            "NOR" => ((byte)110, (byte)60, (byte)140),
+            "ROU" => ((byte)220, (byte)200, (byte)60),
+            "YUG" => ((byte)60, (byte)80, (byte)150),
+            "ESP" => ((byte)200, (byte)110, (byte)30),
+            "GBR" => ((byte)180, (byte)40, (byte)90),
+            "ITA" => ((byte)60, (byte)140, (byte)70),
+            "FRA" => ((byte)70, (byte)100, (byte)200),
+            "POL" => ((byte)220, (byte)110, (byte)150),
+            "TUR" => ((byte)150, (byte)40, (byte)40),
+            "SOV" => ((byte)170, (byte)30, (byte)30),
+            "ISL" => ((byte)90, (byte)170, (byte)190),
             _ => ColorFromTag(country.OwnerTag)
         };
 

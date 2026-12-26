@@ -1,7 +1,6 @@
-using LiesAtWar.Models.Map.MapGenerators;
-using LiesAtWar.Models.Map.WorldMaps;
+﻿using LiesAtWar.Models.Map.WorldMaps;
 using LiesAtWar.Models.States.AdminStates;
-using LiesAtWar.Models.States.Cities;
+using LiesAtWar.Scenarios.PreWar.Common;
 using LiesAtWar.Models.States.Contries;
 
 namespace LiesAtWar.Scenarios.PreWar.ThirdReich.ThirdReichTerritories;
@@ -35,48 +34,9 @@ public static class ThirdReichTerritory
         string[] separados = { "PBM", "OPR", "DAN" };
 
         // O protetorado vem primeiro: o contorno da Alemanha o envolve em parte.
-        Preencher(map, Protetorado, estados.Where(e => e.Code == "PBM"));
-        Preencher(map, PrussiaOriental, estados.Where(e => e.Code == "OPR"));
-        Preencher(map, Danzig, estados.Where(e => e.Code == "DAN"));
-        Preencher(map, Alemanha, estados.Where(e => !separados.Contains(e.Code)));
-    }
-
-    // Cada província livre dentro do contorno vai para a região da cidade mais próxima.
-    private static void Preencher(WorldMap map, (double Lon, double Lat)[] contorno,
-        IEnumerable<AdminState> estados)
-    {
-        var sedes = (from estado in estados
-                     from cidade in estado.Children.OfType<City>()
-                     from p in cidade.Provinces
-                     select (Estado: estado, p.X, p.Y)).ToList();
-        if (sedes.Count == 0) return;
-
-        var pontos = contorno.Select(c => MapGenerator.Project(c.Lon, c.Lat)).ToArray();
-
-        for (int x = (int)pontos.Min(p => p.X); x <= (int)pontos.Max(p => p.X); x++)
-            for (int y = (int)pontos.Min(p => p.Y); y <= (int)pontos.Max(p => p.Y); y++)
-            {
-                var province = map.Get(x, y);
-                if (province is null || !province.IsLand || province.Owner is not null) continue;
-                if (!Dentro(pontos, x + 0.5, y + 0.5)) continue;
-
-                var sede = sedes.MinBy(s => (s.X - x) * (s.X - x) + (s.Y - y) * (s.Y - y));
-                sede.Estado.AddProvince(province);
-            }
-    }
-
-    private static bool Dentro((double X, double Y)[] contorno, double x, double y)
-    {
-        bool dentro = false;
-
-        for (int i = 0, j = contorno.Length - 1; i < contorno.Length; j = i++)
-        {
-            var a = contorno[i];
-            var b = contorno[j];
-            if ((a.Y > y) != (b.Y > y) && x < (b.X - a.X) * (y - a.Y) / (b.Y - a.Y) + a.X)
-                dentro = !dentro;
-        }
-
-        return dentro;
+        TerritoryPainter.Fill(map, Protetorado, estados.Where(e => e.Code == "PBM"));
+        TerritoryPainter.Fill(map, PrussiaOriental, estados.Where(e => e.Code == "OPR"));
+        TerritoryPainter.Fill(map, Danzig, estados.Where(e => e.Code == "DAN"));
+        TerritoryPainter.Fill(map, Alemanha, estados.Where(e => !separados.Contains(e.Code)));
     }
 }
