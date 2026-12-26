@@ -96,7 +96,7 @@ public static class MapGenerator
     }
 
     // Longitude/latitude -> coordenadas da grade (Lambert azimutal de área igual, esférica).
-    private static (double X, double Y) Project(double lon, double lat)
+    public static (double X, double Y) Project(double lon, double lat)
     {
         double phi = lat * Math.PI / 180, phi0 = CenterLat * Math.PI / 180;
         double delta = (lon - CenterLon) * Math.PI / 180;

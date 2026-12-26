@@ -79,6 +79,19 @@ public abstract class State : HierarchyNode<State>
         return true;
     }
 
+    // Tira a província do dono atual e passa para este estado.
+    // Devolve false se for mar ou se o dono atual ficasse sem nenhuma província.
+    public bool TakeProvince(Province province)
+    {
+        ArgumentNullException.ThrowIfNull(province);
+        if (province.Owner == this) return true;
+        if (!province.IsLand) return false;
+        if (province.Owner is { } previous && !previous.RemoveProvince(province)) return false;
+
+        Claim(province);
+        return true;
+    }
+
     private static void Validate(Province province)
     {
         if (!province.IsLand)

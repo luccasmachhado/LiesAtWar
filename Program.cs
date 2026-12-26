@@ -11,6 +11,7 @@ using LiesAtWar.Models.Policies.Parties;
 using LiesAtWar.Models.Policies.Factions;
 using LiesAtWar.Models.Policies.Leaders;
 using LiesAtWar.Rendering.MapRenderers;
+using LiesAtWar.Scenarios.PreWar.ThirdReich.ThirdReichTerritories;
 
 namespace LiesAtWar;
 
@@ -149,9 +150,25 @@ class Program
         Imprimir(reich);
 
         Directory.CreateDirectory("output");
-        MapRenderer.SavePng(map, Path.Combine("output", "biomas.png"), pixelsPerProvince: 4);
+        ThirdReichTerritory.Ocupar(map, reich);
+        MapRenderer.SavePng(map, Path.Combine("output", "contries.png"),
+            pixelsPerProvince: 8, showCountries: true);
+        MapRenderer.SavePng(map, Path.Combine("output", "biomas.png"), pixelsPerProvince: 8);
         MapRenderer.SavePng(map, Path.Combine("output", "berlim.png"),
-            pixelsPerProvince: 32, showRegions: true, area: (906, 492, 200, 120));
+            pixelsPerProvince: 8, showRegions: true, area: (906, 492, 200, 120));
+
+        MapRenderer.SavePng(map, Path.Combine("output", "antes.png"),
+            pixelsPerProvince: 8, showCountries: true);
+
+        var pomerania = reich.Children.OfType<AdminState>().Single(e => e.Code == "POM");
+
+        for (int x = 1056; x <= 1076; x++)
+            for (int y = 562; y <= 582; y++)
+                if (map.Get(x, y) is { } province)
+                    pomerania.TakeProvince(province);
+
+        MapRenderer.SavePng(map, Path.Combine("output", "depois.png"),
+            pixelsPerProvince: 8, showCountries: true);    
     }
 
     static Country CriarReich(WorldMap map)

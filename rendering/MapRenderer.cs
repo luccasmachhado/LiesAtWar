@@ -1,6 +1,7 @@
 using LiesAtWar.Models.Map.WorldMaps;
 using LiesAtWar.Models.Map.Provinces;
 using LiesAtWar.Models.Map.Biomes;
+using LiesAtWar.Models.States;
 using LiesAtWar.Rendering.PngWriters;
 
 namespace LiesAtWar.Rendering.MapRenderers;
@@ -16,7 +17,8 @@ public static class MapRenderer
         string path,
         int pixelsPerProvince = 8,
         bool showRegions = false,
-        (int X, int Y, int Width, int Height)? area = null)
+        (int X, int Y, int Width, int Height)? area = null,
+        bool showCountries = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pixelsPerProvince);
 
@@ -37,12 +39,19 @@ public static class MapRenderer
             {
                 int mapX = x0 + column;
                 var province = map.Get(mapX, mapY);
-                var color = ColorOf(province?.Biome ?? Biome.Sea);
+                var color = showCountries && province is { IsLand: true }
+                    ? CountryColor(province)
+                    : ColorOf(province?.Biome ?? Biome.Sea);
 
-                bool westBorder = showRegions && province is not null
-                    && IsBorder(province, map.Get(mapX - 1, mapY));
-                bool northBorder = showRegions && province is not null
-                    && IsBorder(province, map.Get(mapX, mapY + 1));
+                var west = map.Get(mapX - 1, mapY);
+                var north = map.Get(mapX, mapY + 1);
+
+                bool westBorder = province is not null
+                    && ((showRegions && IsBorder(province, west))
+                        || (showCountries && IsCountryBorder(province, west)));
+                bool northBorder = province is not null
+                    && ((showRegions && IsBorder(province, north))
+                        || (showCountries && IsCountryBorder(province, north)));
 
                 for (int dy = 0; dy < pixelsPerProvince; dy++)
                 {
@@ -66,6 +75,46 @@ public static class MapRenderer
 
     private static bool IsBorder(Province province, Province? other) =>
         other is not null && province.IsLand && other.IsLand && province.RegionId != other.RegionId;
+
+    // Sobe a hierarquia (cidade -> estado -> país) até a raiz.
+    private static State? CountryOf(Province province)
+    {
+        State? state = province.Owner;
+        while (state?.Parent is not null) state = state.Parent;
+        return state;
+    }
+
+    private static bool IsCountryBorder(Province province, Province? other) =>
+        other is not null && province.IsLand && other.IsLand
+        && CountryOf(province)?.OwnerTag != CountryOf(other)?.OwnerTag;
+
+    private static (byte R, byte G, byte B) CountryColor(Province province)
+    {
+        var country = CountryOf(province);
+        if (country is null) return (190, 190, 180); // sem dono
+
+        var color = country.OwnerTag switch
+        {
+            "GER" => ((byte)90, (byte)100, (byte)105),
+            "DAN" => ((byte)170, (byte)60, (byte)60),
+            _ => ColorFromTag(country.OwnerTag)
+        };
+
+        // Território ocupado (não core) aparece mais claro.
+        if (province.Owner!.IsCore) return color;
+
+        var (r, g, b) = color;
+        return ((byte)((r + 255) / 2), (byte)((g + 255) / 2), (byte)((b + 255) / 2));
+    }
+
+    // Mesma tag, mesma cor em todas as execuções (GetHashCode de string muda a cada uma).
+    private static (byte R, byte G, byte B) ColorFromTag(string tag)
+    {
+        uint hash = 2166136261;
+        foreach (char c in tag) hash = unchecked((hash ^ c) * 16777619);
+
+        return ((byte)(60 + hash % 160), (byte)(60 + (hash >> 8) % 160), (byte)(60 + (hash >> 16) % 160));
+    }
 
     private static (byte R, byte G, byte B) ColorOf(Biome biome) => biome switch
     {
