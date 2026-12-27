@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using LiesAtWar.Models.Map.Biomes;
 using LiesAtWar.Models.Map.BiomeAreas;
 using LiesAtWar.Models.Map.WorldMaps;
@@ -11,9 +11,13 @@ public static class MapGenerator
     private const double EarthRadiusKm = 6371.0;
     private const double CenterLat = 52.0, CenterLon = 10.0; // centro do EPSG:3035
 
-    public static WorldMap Generate(string geoJsonPath)
+    public static WorldMap Generate(string geoJsonPath) =>
+        GenerateFromJson(File.ReadAllText(geoJsonPath));
+
+    // Recebe o conteúdo do GeoJSON: no Godot, o arquivo é lido de res://.
+    public static WorldMap GenerateFromJson(string json)
     {
-        bool[,] land = Rasterize(ReadRings(geoJsonPath));
+        bool[,] land = Rasterize(ReadRings(json));
 
         Biome[,] biomes = Paint(land);
 
@@ -111,9 +115,9 @@ public static class MapGenerator
     }
 
     // Lê todos os contornos (Polygon e MultiPolygon), já projetados.
-    private static List<(double X, double Y)[]> ReadRings(string path)
+    private static List<(double X, double Y)[]> ReadRings(string json)
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        using var document = JsonDocument.Parse(json);
         var rings = new List<(double X, double Y)[]>();
 
         foreach (var feature in document.RootElement.GetProperty("features").EnumerateArray())

@@ -19,15 +19,7 @@ class Program
             return;
         }
 
-        public static WorldMap Generate(string geoJsonPath) =>
-            GenerateFromJson(File.ReadAllText(geoJsonPacth));
-
-        public static WorldMap GenerateFromJson(string json)
-
-        {
-            bool[,] land = Rasterize(ReadRings(json));
-        }    
-        
+        WorldMap map = MapGenerator.Generate(geoJsonPath);
         var countries = PreWarScenario.Load(map);
 
         Console.WriteLine("=== 1º de setembro de 1939 ===");
