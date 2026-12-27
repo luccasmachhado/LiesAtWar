@@ -11,4 +11,5 @@ public record RegionData(string Code, string Name, long Population,
     CityData[] Cities, PartyData[] Parties, bool IsCore = true);
 
 public record CountryData(string Tag, string Name, string RulingParty,
-    RegionData[] Regions, (double Lon, double Lat)[][] Borders);
+    RegionData[] Regions, (double Lon, double Lat)[][] Borders,
+    (double Lon, double Lat)[][]? Islands = null);

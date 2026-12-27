@@ -79,6 +79,39 @@ public static class TerritoryPainter
             state.AddProvince(province);
     }
 
+    // Toda terra que sobrou (frestas e ilhotas) vai para o dono mais próximo.
+    // A busca parte de todas as províncias com dono ao mesmo tempo e atravessa o mar.
+    public static void ClaimLeftovers(WorldMap map)
+    {
+        var nearest = new AdminState?[map.Width, map.Height];
+        var queue = new Queue<Province>();
+
+        foreach (var province in map.Provinces)
+        {
+            State? node = province.Owner;
+            while (node is not null and not AdminState) node = node.Parent;
+            if (node is not AdminState admin) continue;
+
+            nearest[province.X, province.Y] = admin;
+            queue.Enqueue(province);
+        }
+
+        while (queue.TryDequeue(out var current))
+        {
+            var admin = nearest[current.X, current.Y]!;
+            if (current.IsLand && current.Owner is null) admin.AddProvince(current);
+
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var next = map.Get(current.X + dx, current.Y + dy);
+                if (next is null || nearest[next.X, next.Y] is not null) continue;
+
+                nearest[next.X, next.Y] = admin;
+                queue.Enqueue(next);
+            }
+        }
+    }
+
     private static bool Inside((double X, double Y)[] border, double x, double y)
     {
         bool inside = false;

@@ -1,9 +1,15 @@
-﻿using LiesAtWar.Models.Map.WorldMaps;
+using LiesAtWar.Models.Map.WorldMaps;
 using LiesAtWar.Models.States.AdminStates;
 using LiesAtWar.Models.States.Contries;
 using LiesAtWar.Scenarios.PreWar.Common;
 using LiesAtWar.Scenarios.PreWar.ThirdReich.ThirdReichTerritories;
 using LiesAtWar.Scenarios.PreWar.ThirdReich;
+using LiesAtWar.Scenarios.PreWar.Egypt;
+using LiesAtWar.Scenarios.PreWar.Iraq;
+using LiesAtWar.Scenarios.PreWar.Iran;
+using LiesAtWar.Scenarios.PreWar.SaudiArabia;
+using LiesAtWar.Scenarios.PreWar.Afghanistan;
+using LiesAtWar.Scenarios.PreWar.China;
 using LiesAtWar.Scenarios.PreWar.Luxembourg;
 using LiesAtWar.Scenarios.PreWar.Belgium;
 using LiesAtWar.Scenarios.PreWar.Netherlands;
@@ -69,6 +75,12 @@ public static class PreWarScenario
             TurkeyData.Create(),
             SovietUnionData.Create(),
             IcelandData.Create(),
+            EgyptData.Create(),
+            IraqData.Create(),
+            IranData.Create(),
+            SaudiArabiaData.Create(),
+            AfghanistanData.Create(),
+            ChinaData.Create(),
         ];
 
         // Primeiro todos os países e cidades, depois os territórios.
@@ -76,11 +88,17 @@ public static class PreWarScenario
 
         ThirdReichTerritory.Ocupar(map, countries.Single(c => c.Code == "GER"));
 
+        // Ilhas primeiro, para os contornos maiores não as engolirem.
+        foreach (var (countryData, country) in data.Zip(countries))
+            foreach (var island in countryData.Islands ?? [])
+                TerritoryPainter.Fill(map, island, country.Children.OfType<AdminState>().ToList());
+
         foreach (var (countryData, country) in data.Zip(countries))
             foreach (var border in countryData.Borders)
                 TerritoryPainter.Fill(map, border, country.Children.OfType<AdminState>().ToList());
 
         TerritoryPainter.CloseGaps(map);
+        TerritoryPainter.ClaimLeftovers(map);
 
         return countries;
     }

@@ -1,4 +1,4 @@
-﻿using LiesAtWar.Scenarios.PreWar.Common;
+using LiesAtWar.Scenarios.PreWar.Common;
 
 namespace LiesAtWar.Scenarios.PreWar.Denmark;
 
