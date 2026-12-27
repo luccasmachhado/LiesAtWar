@@ -1,4 +1,5 @@
-﻿using LiesAtWar.Models.Map.WorldMaps;
+using LiesAtWar.Models.Map.WorldMaps;
+using LiesAtWar.Models.Map.CountryPalettes;
 using LiesAtWar.Models.Map.Provinces;
 using LiesAtWar.Models.Map.Biomes;
 using LiesAtWar.Models.States;
@@ -35,6 +36,8 @@ public static class MapRenderer
         int stateLine = Math.Max(1, pixelsPerProvince / 4);
         int countryLine = Math.Max(1, pixelsPerProvince / 2);
 
+        var palette = showCountries ? CountryPalette.Build(map) : new();
+
         for (int row = 0; row < rows; row++)
         {
             int mapY = y0 + rows - 1 - row; // o norte fica no topo da imagem
@@ -44,7 +47,7 @@ public static class MapRenderer
                 int mapX = x0 + column;
                 var province = map.Get(mapX, mapY);
                 var color = showCountries && province is { IsLand: true }
-                    ? CountryColor(province)
+                    ? CountryColor(province, palette)
                     : ColorOf(province?.Biome ?? Biome.Sea);
 
                 var west = map.Get(mapX - 1, mapY);
@@ -121,58 +124,18 @@ public static class MapRenderer
         other is not null && province.IsLand && other.IsLand
         && AdminStateOf(province) != AdminStateOf(other);
 
-    private static (byte R, byte G, byte B) CountryColor(Province province)
+    private static (byte R, byte G, byte B) CountryColor(
+        Province province, Dictionary<string, (byte R, byte G, byte B)> palette)
     {
-        var country = CountryOf(province);
-        if (country is null) return (190, 190, 180); // sem dono
-
-        var color = country.OwnerTag switch
-        {
-            "GER" => ((byte)90, (byte)100, (byte)105),
-            "LUX" => ((byte)120, (byte)190, (byte)210),
-            "BEL" => ((byte)210, (byte)170, (byte)40),
-            "NLD" => ((byte)230, (byte)130, (byte)40),
-            "CHE" => ((byte)200, (byte)60, (byte)60),
-            "DNK" => ((byte)190, (byte)80, (byte)110),
-            "SVK" => ((byte)150, (byte)120, (byte)200),
-            "EST" => ((byte)80, (byte)150, (byte)220),
-            "LVA" => ((byte)140, (byte)50, (byte)70),
-            "LTU" => ((byte)120, (byte)140, (byte)50),
-            "IRL" => ((byte)50, (byte)160, (byte)90),
-            "PRT" => ((byte)40, (byte)120, (byte)60),
-            "BGR" => ((byte)90, (byte)110, (byte)60),
-            "HUN" => ((byte)70, (byte)150, (byte)110),
-            "GRC" => ((byte)60, (byte)130, (byte)230),
-            "FIN" => ((byte)220, (byte)220, (byte)240),
-            "SWE" => ((byte)40, (byte)90, (byte)170),
-            "NOR" => ((byte)110, (byte)60, (byte)140),
-            "ROU" => ((byte)220, (byte)200, (byte)60),
-            "YUG" => ((byte)60, (byte)80, (byte)150),
-            "ESP" => ((byte)200, (byte)110, (byte)30),
-            "GBR" => ((byte)180, (byte)40, (byte)90),
-            "ITA" => ((byte)60, (byte)140, (byte)70),
-            "FRA" => ((byte)70, (byte)100, (byte)200),
-            "POL" => ((byte)220, (byte)110, (byte)150),
-            "TUR" => ((byte)150, (byte)40, (byte)40),
-            "SOV" => ((byte)170, (byte)30, (byte)30),
-            "ISL" => ((byte)90, (byte)170, (byte)190),
-            _ => ColorFromTag(country.OwnerTag)
-        };
+        var tag = CountryPalette.TagOf(province);
+        if (tag is null || !palette.TryGetValue(tag, out var color))
+            return (190, 190, 180); // sem dono
 
         // Território ocupado (não core) aparece mais claro.
         if (province.Owner!.IsCore) return color;
 
         var (r, g, b) = color;
         return ((byte)((r + 255) / 2), (byte)((g + 255) / 2), (byte)((b + 255) / 2));
-    }
-
-    // Mesma tag, mesma cor em todas as execuções (GetHashCode de string muda a cada uma).
-    private static (byte R, byte G, byte B) ColorFromTag(string tag)
-    {
-        uint hash = 2166136261;
-        foreach (char c in tag) hash = unchecked((hash ^ c) * 16777619);
-
-        return ((byte)(60 + hash % 160), (byte)(60 + (hash >> 8) % 160), (byte)(60 + (hash >> 16) % 160));
     }
 
     private static (byte R, byte G, byte B) ColorOf(Biome biome) => biome switch

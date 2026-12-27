@@ -1,8 +1,8 @@
 using Godot;
+using LiesAtWar.Models.Map.CountryPalettes;
 using LiesAtWar.Models.Map.MapGenerators;
 using LiesAtWar.Models.Map.Provinces;
 using LiesAtWar.Models.Map.WorldMaps;
-using LiesAtWar.Models.States;
 using LiesAtWar.Scenarios.PreWar;
 
 public partial class MapView : Node2D
@@ -10,12 +10,15 @@ public partial class MapView : Node2D
 	private WorldMap _map;
 	private ImageTexture _texture;
 	private Camera2D _camera;
+	private System.Collections.Generic.Dictionary<string, (byte R, byte G, byte B)> _colors;
 
 	public override void _Ready()
 	{
 		var json = FileAccess.GetFileAsString("res://data/europe.geojson");
 		_map = MapGenerator.GenerateFromJson(json);
 		PreWarScenario.Load(_map);
+		// Calculadas uma vez: o país mantém a cor mesmo quando o território muda.
+		_colors = CountryPalette.Build(_map);
 
 		_texture = ImageTexture.CreateFromImage(BuildImage());
 		AddChild(new Sprite2D
@@ -48,17 +51,23 @@ public partial class MapView : Node2D
 		return Image.CreateFromData(_map.Width, _map.Height, false, Image.Format.Rgb8, pixels);
 	}
 
-	private static Color ColorOf(Province province)
+	private Color ColorOf(Province province)
 	{
 		if (!province.IsLand) return Color.Color8(64, 105, 150);
 
-		State state = province.Owner;
-		if (state == null) return Color.Color8(190, 190, 180);
-		while (state.Parent != null) state = state.Parent;
+		var tag = CountryPalette.TagOf(province);
+		if (tag == null || !_colors.TryGetValue(tag, out var rgb)) return Color.Color8(190, 190, 180);
 
-		uint hash = 0;
-		foreach (char c in state.OwnerTag) hash = hash * 31 + c;
-		return Color.FromHsv(hash % 360 / 360f, 0.6f, 0.7f);
+		var color = Color.Color8(rgb.R, rgb.G, rgb.B);
+		return IsBorder(province, tag) ? color.Darkened(0.7f) : color;
+	}
+
+	// Fronteira: o vizinho a leste ou ao norte é de outro país.
+	private bool IsBorder(Province province, string tag)
+	{
+		var east = CountryPalette.TagOf(_map.Get(province.X + 1, province.Y));
+		var north = CountryPalette.TagOf(_map.Get(province.X, province.Y + 1));
+		return (east != null && east != tag) || (north != null && north != tag);
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
